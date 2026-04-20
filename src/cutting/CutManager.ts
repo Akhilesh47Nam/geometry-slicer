@@ -4,7 +4,7 @@ import type { InputHandler } from "../core/InputHandler";
 import type { AppStateMachine } from "../core/AppStateMachine";
 import { MeshCutter, type CutPlane } from "./MeshCutter";
 import { MeshPart } from "../mesh/MeshPart";
-import { DEFAULT_MATERIAL } from "../mesh/MeshPart";
+// import { DEFAULT_MATERIAL } from "../mesh/MeshPart";
 
 /**
  * CutManager
@@ -226,7 +226,7 @@ export class CutManager {
     const p0near = this.input.unprojectPoint(x0, y0, 0.0);
     const p0far = this.input.unprojectPoint(x0, y0, 1.0);
     const p1near = this.input.unprojectPoint(x1, y1, 0.0);
-    const p1far = this.input.unprojectPoint(x1, y1, 1.0);
+    // const p1far = this.input.unprojectPoint(x1, y1, 1.0);
 
     // drag direction in world space (on the near plane)
     const dragDir = vec3.create();

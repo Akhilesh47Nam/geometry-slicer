@@ -26,9 +26,9 @@ interface OrbitState {
 }
 
 export class InputHandler {
-  private canvas: HTMLCanvasElement;
-  private stateMachine: AppStateMachine;
-  private scene: SceneManager;
+  private canvas!: HTMLCanvasElement;
+  private stateMachine!: AppStateMachine;
+  private scene!: SceneManager;
   private cutManager!: CutManager;
 
   // Mouse

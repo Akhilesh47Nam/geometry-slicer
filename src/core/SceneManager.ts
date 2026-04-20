@@ -1,6 +1,6 @@
 import { mat4, vec3 } from "gl-matrix";
 import { MeshPart, SHAPE_MATERIALS } from "../mesh/MeshPart";
-import type { Material } from "../mesh/MeshPart";
+// import type { Material } from "../mesh/MeshPart";
 import { makeGeometry } from "../mesh/primitives";
 import type { ShapeType } from "../mesh/primitives";
 import { phongVertSrc } from "../shaders/phong.vert";

@@ -32,12 +32,6 @@ export interface CutPlane {
 
 // ─── helpers ───────────────────────────────────────────────────────────────
 
-const edgeCache = new Map<string, { pos: vec3, norm: vec3 }>();
-
-function getEdgeKey(i1: number, i2: number): string {
-  return i1 < i2 ? `${i1}_${i2}` : `${i2}_${i1}`;
-}
-
 function planeDist(plane: CutPlane, p: vec3): number {
   return (
     plane.normal[0] * (p[0] - plane.point[0]) +
