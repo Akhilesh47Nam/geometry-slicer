@@ -1,0 +1,384 @@
+/* ─── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --accent:        #7eb8ff;
+  --accent-dim:    rgba(126, 184, 255, 0.15);
+  --accent-glow:   rgba(126, 184, 255, 0.25);
+  --danger:        #ff6b6b;
+  --danger-dim:    rgba(255, 107, 107, 0.12);
+  --bg:            #09090f;
+  --surface:       rgba(255, 255, 255, 0.04);
+  --surface-hover: rgba(255, 255, 255, 0.08);
+  --border:        rgba(255, 255, 255, 0.1);
+  --border-accent: rgba(126, 184, 255, 0.4);
+  --text-primary:  #f0f0f5;
+  --text-muted:    rgba(255, 255, 255, 0.38);
+  --text-dim:      rgba(255, 255, 255, 0.18);
+  --radius-sm:     6px;
+  --radius-md:     12px;
+  --radius-pill:   999px;
+  --blur:          blur(12px);
+  --transition:    0.18s ease;
+  --font:          'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono:     'JetBrains Mono', 'Fira Code', monospace;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Canvas layers ─────────────────────────────────────────── */
+#canvas {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  cursor: default;
+}
+
+#canvas.cut-mode {
+  cursor: crosshair;
+}
+
+#cut-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ─── HUD wrapper ───────────────────────────────────────────── */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* ─── Glassmorphism base ────────────────────────────────────── */
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+/* ─── Mode badge (top center) ───────────────────────────────── */
+#mode-badge {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 20px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: var(--blur);
+}
+
+#mode-badge .mode-value {
+  color: var(--accent);
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+#mode-badge.cut-active .mode-value {
+  color: var(--danger);
+}
+
+/* ─── Mode toggle button (top right) ───────────────────────── */
+#mode-toggle-btn {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  pointer-events: all;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  backdrop-filter: var(--blur);
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#mode-toggle-btn:hover {
+  border-color: var(--border-accent);
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+#mode-toggle-btn.cut-mode {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-dim);
+}
+
+#mode-toggle-btn .btn-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ─── Controls hint (bottom center, above switcher) ────────── */
+#cut-hint {
+  position: absolute;
+  bottom: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ─── Shape switcher (bottom center) ───────────────────────── */
+#shape-switcher {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: all;
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: var(--blur);
+}
+
+.shape-btn {
+  padding: 7px 20px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  transition: all var(--transition);
+}
+
+.shape-btn:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.shape-btn.active {
+  background: var(--accent-dim);
+  border-color: var(--border-accent);
+  color: var(--accent);
+}
+
+/* ─── Top-left info panel ───────────────────────────────────── */
+#info-panel {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.info-row {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  letter-spacing: 0.06em;
+}
+
+.info-row span {
+  color: var(--text-muted);
+}
+
+/* ─── Title screen ──────────────────────────────────────────── */
+#title-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+#title-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.title-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.title-eyebrow {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.title-content h1 {
+  font-size: 56px;
+  font-weight: 200;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.title-content h1 span {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.title-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+}
+
+.title-divider {
+  width: 48px;
+  height: 1px;
+  background: var(--border);
+  margin: 8px 0;
+}
+
+.title-features {
+  display: flex;
+  gap: 24px;
+  margin: 8px 0 16px;
+}
+
+.feature-tag {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.feature-tag::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.6;
+}
+
+#start-btn {
+  margin-top: 8px;
+  padding: 13px 52px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  transition: all 0.22s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+#start-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+#start-btn:hover {
+  color: var(--bg);
+  box-shadow: 0 0 28px var(--accent-glow);
+}
+
+#start-btn:hover::before {
+  opacity: 1;
+}
+
+#start-btn .btn-text {
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── Keyboard shortcut badge ───────────────────────────────── */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ─── Piece count badge (shows after cut) ───────────────────── */
+#piece-count {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+#piece-count.visible {
+  opacity: 1;
+}

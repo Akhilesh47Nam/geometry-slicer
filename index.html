@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Geometry Slicer</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+
+    <div id="title-screen">
+      <div class="title-content">
+        <div class="title-eyebrow">WebGL2 · Real-time</div>
+        <h1>GEOMETRY <span>SLICER</span></h1>
+        <p class="title-subtitle">Draw a line across any mesh to slice it in two</p>
+        <div class="title-divider"></div>
+        <div class="title-features">
+          <div class="feature-tag">Phong shading</div>
+          <div class="feature-tag">Live cut preview</div>
+          <div class="feature-tag">Drag pieces</div>
+        </div>
+        <button id="start-btn"><span class="btn-text">START</span></button>
+      </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+    <canvas id="cut-canvas"></canvas>
+
+    <div id="hud">
+      <div id="mode-badge">
+        Mode: <span id="mode-label" class="mode-value">NAVIGATE</span>
+      </div>
+
+      <button id="mode-toggle-btn">
+        <span class="btn-icon">✂</span> Cut Mode
+      </button>
+
+      <div id="info-panel">
+        <div class="info-row">Shape: <span id="info-shape">Cube</span></div>
+        <div class="info-row">Parts: <span id="info-parts">1</span></div>
+      </div>
+
+      <div id="piece-count"></div>
+
+      <div id="cut-hint">
+        <span class="kbd">C</span> toggle cut &nbsp;·&nbsp;
+        <span class="kbd">R</span> reset &nbsp;·&nbsp;
+        drag pieces to move
+      </div>
+
+      <div id="shape-switcher">
+        <button class="shape-btn active" data-shape="cube">Cube</button>
+        <button class="shape-btn" data-shape="sphere">Sphere</button>
+        <button class="shape-btn" data-shape="cylinder">Cylinder</button>
+        <button class="shape-btn" data-shape="torus">Torus</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
