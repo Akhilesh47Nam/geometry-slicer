@@ -40,7 +40,7 @@ export class HUD {
     this.setNavigateMode();
   }
 
-  // ── State-driven updates ──────────────────────────────────────────────────
+  //  State-driven updates 
 
   private onStateChange(_prev: AppState, next: AppState): void {
     if (next === "CUT") {
@@ -66,7 +66,7 @@ export class HUD {
     document.getElementById("canvas")?.classList.remove("cut-mode");
   }
 
-  // ── Public update API ─────────────────────────────────────────────────────
+  //  Public update API 
 
   /** Call after every cut to refresh the piece counter */
   updatePartCount(count: number): void {

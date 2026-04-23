@@ -24,13 +24,13 @@ export interface CutResult {
   below: GeometryData;
 }
 
-// plane: ax + by + cz + d = 0   (normal = [a,b,c], d = -dot(normal, point))
+// plane: represented by point + unit normal vector
 export interface CutPlane {
   normal: vec3; // unit normal
   point: vec3; // any point on the plane
 }
 
-// ─── helpers ───────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function planeDist(plane: CutPlane, p: vec3): number {
   return (
@@ -59,7 +59,7 @@ function edgeIntersect(
   return { pos, norm, t };
 }
 
-// ─── builder ───────────────────────────────────────────────────────────────
+// ─── Mesh Builder ─────────────────────────────────────────────────────────────
 
 class MeshBuilder {
   positions: number[] = [];
@@ -70,7 +70,7 @@ class MeshBuilder {
   private cache = new Map<string, number>();
 
   addVertex(pos: vec3, norm: vec3): number {
-    const key = `${pos[0].toFixed(5)},${pos[1].toFixed(5)},${pos[2].toFixed(5)}`;
+    const key = `${pos[0].toFixed(6)},${pos[1].toFixed(6)},${pos[2].toFixed(6)}`;
     const cached = this.cache.get(key);
     if (cached !== undefined) return cached;
 
@@ -94,18 +94,18 @@ class MeshBuilder {
   }
 }
 
-// ─── main export ───────────────────────────────────────────────────────────
+// ─── Main Export ───────────────────────────────────────────────────────────────
 
 export class MeshCutter {
   /**
-   * Slice geometry by a plane.  Returns { above, below }.
+   * Slice geometry by a plane. Returns { above, below }.
    * Works with any GeometryData — no shape-specific logic.
    */
   static cut(geometry: GeometryData, plane: CutPlane): CutResult {
     const { positions, normals, indices } = geometry;
     const vertCount = positions.length / 3;
 
-    // ── 1. Classify every vertex ──────────────────────────────────────────
+    // 1. Classify every vertex
     const dist = new Float32Array(vertCount);
     for (let i = 0; i < vertCount; i++) {
       const p = vec3.fromValues(
@@ -122,25 +122,10 @@ export class MeshCutter {
     // Intersection points collected for cap generation
     const capPoints: vec3[] = [];
 
-    // ── 2. Process each triangle ──────────────────────────────────────────
+    // 2. Process each triangle
     const triCount = indices.length / 3;
 
     for (let t = 0; t < triCount; t++) {
-
-
-        // const key = getEdgeKey(viIndex, vjIndex);
-
-        // let inter;
-        // if (edgeCache.has(key)) {
-        // inter = edgeCache.get(key)!;
-        // } else {
-        // inter = edgeIntersect(...);
-        // edgeCache.set(key, inter);
-        // }
-
-        // intersections.push(inter);
-        // capPoints.push(vec3.clone(inter.pos));
-
       const ia = indices[t * 3];
       const ib = indices[t * 3 + 1];
       const ic = indices[t * 3 + 2];
@@ -185,7 +170,7 @@ export class MeshCutter {
       const sB = db >= 0;
       const sC = dc >= 0;
 
-      // ── All on same side → assign whole triangle ──────────────────────
+      // All on same side → assign whole triangle
       if (sA === sB && sB === sC) {
         const dst = sA ? above : below;
         const i0 = dst.addVertex(pa, na);
@@ -195,7 +180,7 @@ export class MeshCutter {
         continue;
       }
 
-      // ── Straddling — build vertex arrays ordered [above..., below...] ──
+      // Straddling — build vertex arrays ordered [above..., below...]
       // Collect verts with their side
       type V = { p: vec3; n: vec3; d: number };
       const verts: V[] = [
@@ -219,7 +204,7 @@ export class MeshCutter {
       for (const [ei, ej] of edges) {
         const vi = verts[ei];
         const vj = verts[ej];
-        if (vi.d >= 0 !== vj.d >= 0) {
+        if ((vi.d >= 0) !== (vj.d >= 0)) {
           const { pos, norm } = edgeIntersect(
             vi.p,
             vi.n,
@@ -236,41 +221,52 @@ export class MeshCutter {
       if (intersections.length < 2) continue; // degenerate, skip
       const [iX, iY] = intersections;
 
-      // ── Add to ABOVE mesh ─────────────────────────────────────────────
+      // Add to ABOVE mesh
       // The above side has 1 or 2 original verts + 2 intersection verts
+      // CRITICAL: preserve winding order (CCW when viewed from outside)
       if (aboveVerts.length === 1) {
-        // 1 above vert → 1 triangle
+        // 1 above vert, 2 intersection verts → forms 1 triangle
         const v0 = above.addVertex(aboveVerts[0].p, aboveVerts[0].n);
         const v1 = above.addVertex(iX.pos, iX.norm);
         const v2 = above.addVertex(iY.pos, iY.norm);
+        // Winding: v0 → v1 → v2 (CCW from normal perspective)
         above.addTri(v0, v1, v2);
-      } else {
-        // 2 above verts → 2 triangles (quad split)
+      } else if (aboveVerts.length === 2) {
+        // 2 above verts, 2 intersection verts → forms a quad = 2 triangles
+        // The order matters: we need to maintain consistent winding
         const v0 = above.addVertex(aboveVerts[0].p, aboveVerts[0].n);
         const v1 = above.addVertex(aboveVerts[1].p, aboveVerts[1].n);
-        const v2 = above.addVertex(iX.pos, iX.norm);
-        const v3 = above.addVertex(iY.pos, iY.norm);
-        above.addTri(v0, v1, v2);
-        above.addTri(v1, v3, v2);
+        const vx = above.addVertex(iX.pos, iX.norm);
+        const vy = above.addVertex(iY.pos, iY.norm);
+        
+        // Build quad as two triangles, preserving CCW winding
+        // Triangle 1: v0, v1, vx
+        above.addTri(v0, v1, vx);
+        // Triangle 2: v1, vy, vx
+        above.addTri(v1, vy, vx);
       }
 
-      // ── Add to BELOW mesh ─────────────────────────────────────────────
+      // Add to BELOW mesh
+      // Same logic but winding is reversed (CW from outside perspective = CCW from inside)
       if (belowVerts.length === 1) {
         const v0 = below.addVertex(belowVerts[0].p, belowVerts[0].n);
         const v1 = below.addVertex(iX.pos, iX.norm);
         const v2 = below.addVertex(iY.pos, iY.norm);
-        below.addTri(v0, v1, v2);
-      } else {
+        // Reverse winding for below
+        below.addTri(v0, v2, v1);
+      } else if (belowVerts.length === 2) {
         const v0 = below.addVertex(belowVerts[0].p, belowVerts[0].n);
         const v1 = below.addVertex(belowVerts[1].p, belowVerts[1].n);
-        const v2 = below.addVertex(iX.pos, iX.norm);
-        const v3 = below.addVertex(iY.pos, iY.norm);
-        below.addTri(v0, v1, v2);
-        below.addTri(v1, v3, v2);
+        const vx = below.addVertex(iX.pos, iX.norm);
+        const vy = below.addVertex(iY.pos, iY.norm);
+        
+        // Reverse winding for below
+        below.addTri(v0, vx, v1);
+        below.addTri(v1, vx, vy);
       }
     }
 
-    // ── 3. Generate cap faces ──────────────────────────────────────────────
+    // 3. Generate cap faces
     if (capPoints.length >= 3) {
       MeshCutter.addCap(above, below, capPoints, plane.normal);
     }
@@ -290,6 +286,7 @@ export class MeshCutter {
    *  2. Build a local 2-D basis on the cut plane.
    *  3. Sort points by angle (atan2) around centroid.
    *  4. Fan-triangulate from centroid.
+   *  5. Add to both meshes with proper face orientation.
    */
   private static addCap(
     above: MeshBuilder,
@@ -311,9 +308,9 @@ export class MeshCutter {
     for (const p of unique) vec3.add(centroid, centroid, p);
     vec3.scale(centroid, centroid, 1 / unique.length);
 
-    // local basis for angle computation
+    // local basis for angle computation (2D coordinate system on the plane)
     const basisX = vec3.create();
-    // pick an arbitrary non-parallel vector
+    // pick an arbitrary non-parallel vector to the plane normal
     const arbitrary =
       Math.abs(planeNormal[0]) < 0.9
         ? vec3.fromValues(1, 0, 0)
@@ -325,7 +322,7 @@ export class MeshCutter {
     vec3.cross(basisY, planeNormal, basisX);
     vec3.normalize(basisY, basisY);
 
-    // sort by angle
+    // sort by angle around centroid
     const sorted = unique.slice().sort((a, b) => {
       const da = vec3.create();
       vec3.subtract(da, a, centroid);
@@ -338,23 +335,25 @@ export class MeshCutter {
 
     const n = sorted.length;
 
-    // Fan triangulate — above cap faces UP (+normal), below cap faces DOWN (-normal)
+    // Cap normals: above faces UP (+normal), below faces DOWN (-normal)
     const capNormAbove = vec3.clone(planeNormal);
     const capNormBelow = vec3.negate(vec3.create(), planeNormal);
 
     const cA = above.addVertex(centroid, capNormAbove);
     const cB = below.addVertex(centroid, capNormBelow);
 
+    // Fan triangulation from centroid
+    // CRITICAL: winding order is opposite for the two meshes
     for (let i = 0; i < n; i++) {
       const p0 = sorted[i];
       const p1 = sorted[(i + 1) % n];
 
-      // above — wind CCW relative to normal
+      // above — wind CCW when viewed from the +normal direction
       const a0 = above.addVertex(p0, capNormAbove);
       const a1 = above.addVertex(p1, capNormAbove);
       above.addTri(cA, a0, a1);
 
-      // below — reverse winding so it faces inward
+      // below — wind CCW when viewed from the -normal direction (= CW from +normal view)
       const b0 = below.addVertex(p0, capNormBelow);
       const b1 = below.addVertex(p1, capNormBelow);
       below.addTri(cB, b1, b0);

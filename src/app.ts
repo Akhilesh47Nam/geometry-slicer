@@ -19,13 +19,13 @@ import type { ShapeType } from "./mesh/primitives";
  *       │
  *       ├─► HUD  (reacts to state changes via onChange listener)
  *       │
- *   SceneManager  ←──── ShapeSwitcher (calls scene.loadShape)
+ *   SceneManager  ← ShapeSwitcher (calls scene.loadShape)
  *       │
- *   InputHandler  ←──── canvas mouse / keyboard events
+ *   InputHandler  ← canvas mouse / keyboard events
  *       │
- *   CutManager    ←──── InputHandler delegates cut gestures
- *                └────► SceneManager (adds / removes MeshParts)
- *                └────► HUD (updates part count via onCutComplete)
+ *   CutManager    ← InputHandler delegates cut gestures
+ *                └► SceneManager (adds / removes MeshParts)
+ *                └► HUD (updates part count via onCutComplete)
  */
 export class App {
   private stateMachine = new AppStateMachine();
@@ -44,34 +44,34 @@ export class App {
     this.canvas = document.getElementById("canvas") as HTMLCanvasElement;
     this.cutCanvas = document.getElementById("cut-canvas") as HTMLCanvasElement;
 
-    // ── HUD init (listens to state machine) ───────────────────────────────
+    //  HUD init (listens to state machine) 
     this.hud.init(this.stateMachine);
     this.hud.onToggleMode = () => this.stateMachine.toggleCut();
 
-    // ── Title screen ──────────────────────────────────────────────────────
+    //  Title screen 
     this.titleScreen.onStart = () => this.onStart();
 
-    // ── Shape switcher ────────────────────────────────────────────────────
+    //  Shape switcher 
     this.shapeSwitcher.onSwitch = (shape) => this.switchShape(shape);
 
-    // ── State machine → InputHandler orbit lock ───────────────────────────
+    //  State machine → InputHandler orbit lock 
     this.stateMachine.onEnter("CUT", () => this.input.disableOrbit());
     this.stateMachine.onExit("CUT", () => this.input.enableOrbit());
     this.stateMachine.onEnter("DRAGGING", () => this.input.disableOrbit());
     this.stateMachine.onExit("DRAGGING", () => this.input.enableOrbit());
 
-    // ── Global keyboard shortcuts (before scene starts) ───────────────────
+    //  Global keyboard shortcuts (before scene starts) 
     window.addEventListener("keydown", (e) => {
       if (this.stateMachine.is("TITLE")) return;
       if (e.key === "r" || e.key === "R") this.resetScene();
     });
 
-    // ── Overlay canvas resize ─────────────────────────────────────────────
+    //  Overlay canvas resize 
     this.resizeOverlay();
     window.addEventListener("resize", () => this.resizeOverlay());
   }
 
-  // ── Called when user clicks START ─────────────────────────────────────────
+  //  Called when user clicks START 
 
   private onStart(): void {
     // Initialise WebGL scene
@@ -109,7 +109,7 @@ export class App {
     this.scene.start();
   }
 
-  // ── Shape switching ───────────────────────────────────────────────────────
+  //  Shape switching 
 
   private switchShape(shape: ShapeType): void {
     this.currentShape = shape;
@@ -122,7 +122,7 @@ export class App {
     this.hud.resetPartCount();
   }
 
-  // ── Reset (R key) ─────────────────────────────────────────────────────────
+  //  Reset (R key) 
 
   private resetScene(): void {
     if (this.stateMachine.is("CUT")) this.stateMachine.exitCut();
@@ -131,7 +131,7 @@ export class App {
     this.shapeSwitcher.setActive(this.currentShape);
   }
 
-  // ── Overlay canvas sizing ─────────────────────────────────────────────────
+  //  Overlay canvas sizing 
 
   private resizeOverlay(): void {
     this.cutCanvas.width = window.innerWidth;

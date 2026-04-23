@@ -38,7 +38,7 @@ export class CutManager {
   // Callback fired after a successful cut (used by HUD to update part count)
   onCutComplete?: (partCount: number) => void;
 
-  // ── Init ──────────────────────────────────────────────────────────────────
+  // Init 
 
   init(
     scene: SceneManager,
@@ -56,7 +56,7 @@ export class CutManager {
     this.ctx = ctx;
   }
 
-  // ── Gesture API (called by InputHandler) ─────────────────────────────────
+  // Gesture API (called by InputHandler) 
 
   startCut(x: number, y: number): void {
     this.cutting = true;
@@ -88,7 +88,7 @@ export class CutManager {
     this.cutting = false;
   }
 
-  // ── Preview line ──────────────────────────────────────────────────────────
+  // Preview line 
 
   private drawPreview(): void {
     const { ctx, overlayCanvas, startX, startY, currentX, currentY } = this;
@@ -135,7 +135,7 @@ export class CutManager {
     ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
   }
 
-  // ── Core cut logic ────────────────────────────────────────────────────────
+  // Core cut logic 
 
   private performCut(x0: number, y0: number, x1: number, y1: number): void {
     const parts = this.scene.getParts();
@@ -222,32 +222,44 @@ export class CutManager {
     x1: number,
     y1: number,
   ): CutPlane | null {
-    // Unproject start + end at depth 0.5 (mid frustum)
+    // Unproject both start and end at near plane depth
     const p0near = this.input.unprojectPoint(x0, y0, 0.0);
-    const p0far = this.input.unprojectPoint(x0, y0, 1.0);
     const p1near = this.input.unprojectPoint(x1, y1, 0.0);
-    // const p1far = this.input.unprojectPoint(x1, y1, 1.0);
 
-    // drag direction in world space (on the near plane)
+    // Drag direction: end - start (in world space, at near plane)
     const dragDir = vec3.create();
     vec3.subtract(dragDir, p1near, p0near);
+    if (vec3.length(dragDir) < 1e-6) return null;
+    vec3.normalize(dragDir, dragDir);
 
-    // camera forward (ray direction at drag start)
+    // Camera ray direction: use far point to get consistent depth
+    const p0far = this.input.unprojectPoint(x0, y0, 1.0);
     const camForward = vec3.create();
     vec3.subtract(camForward, p0far, p0near);
     vec3.normalize(camForward, camForward);
-    vec3.normalize(dragDir, dragDir);
 
-    // plane normal = cross(dragDir, camForward)
+    // Plane normal: perpendicular to both drag and camera direction
+    // This creates a plane that "stands up" from the screen along the drag line
     const normal = vec3.create();
     vec3.cross(normal, dragDir, camForward);
-    if (vec3.length(normal) < 1e-6) return null;
+    
+    if (vec3.length(normal) < 1e-6) {
+      // Drag is parallel to camera ray (drag is away from camera)
+      // Fall back to a different basis
+      const arbitrary = Math.abs(camForward[0]) < 0.9
+        ? vec3.fromValues(1, 0, 0)
+        : vec3.fromValues(0, 1, 0);
+      vec3.cross(normal, camForward, arbitrary);
+    }
+    
     vec3.normalize(normal, normal);
 
-    // plane point: midpoint of drag on the near plane
+    // Plane point: midpoint of the drag line (on near plane)
     const point = vec3.create();
     vec3.add(point, p0near, p1near);
     vec3.scale(point, point, 0.5);
+
+    console.log('Cut plane:', { normal: [...normal], point: [...point] });
 
     return { normal, point };
   }
@@ -304,7 +316,7 @@ export class CutManager {
     }
   }
 
-  // ── Cleanup ───────────────────────────────────────────────────────────────
+  // Cleanup 
 
   dispose(): void {
     this.clearPreview();
